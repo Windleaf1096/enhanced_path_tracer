@@ -7,4 +7,5 @@
     <File Path="README.md" />
   </Folder>
   <Project Path="enhanced_path_tracer/enhanced_path_tracer.vcxproj" Id="55d56854-763e-4051-b3d6-11c37234370c" />
+  <Project Path="KC_LUT_generator/KC_LUT_generator.vcxproj" Id="9b1cac11-68e3-438a-9f83-25365d3a94b2" />
 </Solution>
