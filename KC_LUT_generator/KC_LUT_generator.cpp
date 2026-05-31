@@ -14,6 +14,7 @@ struct Vector3f {
     Vector3f(float a, float b, float c) : x(a), y(b), z(c) {}
     Vector3f operator*(float s) const { return Vector3f(x * s, y * s, z * s); }
     Vector3f operator+(const Vector3f& v) const { return Vector3f(x + v.x, y + v.y, z + v.z); }
+    Vector3f operator-(const Vector3f& v) const { return Vector3f(x - v.x, y - v.y, z - v.z); }
     float dot(const Vector3f& v) const { return x * v.x + y * v.y + z * v.z; }
     Vector3f normalized() const {
         float n = std::sqrt(x * x + y * y + z * z);
@@ -33,8 +34,38 @@ float clamp(float lo, float hi, float v) {
 
 //GGX core functions
 float D_GGX(const Vector3f& N, const Vector3f& H, float alpha) {
-
+    float cosThetaH = clamp(0.0f, 1.0f, N.dot(H));
+	if (cosThetaH <= 0.0f) return 0.0f;
+    float alpha2 = alpha * alpha;
+    float denom = cosThetaH * cosThetaH * (alpha2 - 1.0f) + 1.0f;
+    return alpha2 / (PI * denom * denom);
 }
+
+Vector3f F_GGX(const Vector3f& wi, const Vector3f& h, const Vector3f& F0) {
+    float cosTheta = clamp(0.0f, 1.0f, wi.dot(h));
+    return F0 + (Vector3f(1.0f) - F0) * std::pow(1.0f - cosTheta, 5.0f);
+}
+
+float G_Schlick(float cosTheta, float alpha) {
+	float k = (alpha + 1.0f) * (alpha + 1.0f) / 8.0f;   // Disney formula
+    return cosTheta / (cosTheta * (1.0f - k) + k);
+}
+
+float G_GGX(const Vector3f& wi, const Vector3f& wo, const Vector3f& N, float alpha) {
+    float cosni = clamp(0.0f, 1.0f, N.dot(wi));
+    float cosno = clamp(0.0f, 1.0f, N.dot(wo));
+    if (cosni <= 0.0f || cosno <= 0.0f) return 0.0f;
+    return G_Schlick(cosni, alpha) * G_Schlick(cosno, alpha);
+}
+
+
+
+
+
+
+
+
+
 
 int main()
 {
