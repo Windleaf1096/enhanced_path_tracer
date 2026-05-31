@@ -5,7 +5,18 @@
 #include <random>
 #include <chrono>
 
-const float  PI = 3.14159265358979323846f;
+const float  PI = 3.1415926535897f;
+
+// Get the nth value of the Halton sequence with the given base.
+float halton(int n, int base) {
+    float f = 1.0f, r = 0.0f;
+    while (n > 0) {
+        f = f / base;
+        r += f * (n % base);
+        n /= base;
+    }
+    return r;
+}
 
 struct Vector3f {
     float x, y, z;
@@ -83,8 +94,14 @@ float integrateE(float cosTheta_o, float alpha, int numSamples) {
     for (int s = 0; s < numSamples; s++) {
         //Sample incident direction wi using GGX importance sampling 
         // (based on microfacet distribution)
-        float r1 = get_random_float();
-		float r2 = get_random_float();
+
+        //float r1 = get_random_float();
+		//float r2 = get_random_float();
+
+		//Use Halton sequence for better convergence
+		float r1 = halton(s, 2);
+		float r2 = halton(s, 3);
+
         float theta_h= std::atan(alpha*std::sqrt(r1)/std::sqrt(1.0f-r1));
 		float phi_h = 2.0f * PI * r2;
         Vector3f H(std::sin(theta_h) * std::cos(phi_h),
@@ -115,7 +132,7 @@ int main()
 	//Parameters
     const int numRoughness = 64; //Number of roughness samples (including 0 and 1).
     const int numMu = 128;   //Number of μ intervals (actual number of points is numMu + 1).
-    const int integrationSamples = std::pow(2, 13);  //Number of integral samples per (roughness, μ).
+    const int integrationSamples = std::pow(2, 16);  //Number of integral samples per (roughness, μ).
 
     //Prompt message
     std::cout << "Generating Kulla-Conty LUT..." << std::endl;
