@@ -8,6 +8,7 @@
 #include "Vector.hpp"
 #include <vector>
 #include <string>
+#include <cassert>
 
 enum MaterialType { DIFFUSE,GGX};
 
@@ -180,6 +181,14 @@ public:
     inline Vector3f eval(const Vector3f &wi, const Vector3f &wo, const Vector3f &N);
 
 };
+
+//Static data member initialization
+bool Material::kc_loaded = false;
+int Material::kc_numRoughness = 0;
+int Material::kc_numMu = 0;
+std::vector<float> Material::kc_E_avg;
+std::vector<float> Material::kc_E_table;
+
 
 Material::Material(MaterialType t, Vector3f e,float r){
     m_type = t;
