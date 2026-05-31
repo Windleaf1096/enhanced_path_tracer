@@ -3,6 +3,7 @@
 #include <cmath>
 #include <random>
 #include <omp.h>
+#include <thread>
 
 #undef M_PI
 #define M_PI 3.141592653589793f
@@ -29,27 +30,40 @@ inline  bool solveQuadratic(const float &a, const float &b, const float &c, floa
     return true;
 }
 
+//Old get_random_float()
+//inline float get_random_float()
+//{
+//    //Single thread ver.
+//    //std::random_device dev;
+//    //std::mt19937 rng(dev());
+//    //std::uniform_real_distribution<float> dist(0.f, 1.f); // distribution in range [1, 6] //The range is wrong, distribution is[0,1)
+//
+//    //Multi threads ver.
+//    static thread_local std::mt19937* gen = nullptr;
+//    static thread_local std::uniform_real_distribution<float>* dis = nullptr;
+//
+//    if (!gen) {
+//        unsigned seed = static_cast<unsigned>(std::time(nullptr)) ^ omp_get_thread_num();
+//        gen = new std::mt19937(static_cast<unsigned int>(seed));
+//        dis = new std::uniform_real_distribution<float>(0.0f, 1.0f);
+//    }
+//
+//    //return dist(rng); //Singel thread ver.
+//
+//    return (*dis)(*gen);
+//}
+
+//New get_random_float()
 inline float get_random_float()
 {
-    //Single thread ver.
-    //std::random_device dev;
-    //std::mt19937 rng(dev());
-    //std::uniform_real_distribution<float> dist(0.f, 1.f); // distribution in range [1, 6] //The range is wrong, distribution is[0,1)
-
-    //Multi threads ver.
-    static thread_local std::mt19937* gen = nullptr;
-    static thread_local std::uniform_real_distribution<float>* dis = nullptr;
-
-    if (!gen) {
-        unsigned seed = static_cast<unsigned>(std::time(nullptr)) ^ omp_get_thread_num();
-        gen = new std::mt19937(static_cast<unsigned int>(seed));
-        dis = new std::uniform_real_distribution<float>(0.0f, 1.0f);
-    }
-
-    //return dist(rng); //Singel thread ver.
-
-    return (*dis)(*gen);
+    thread_local std::mt19937 gen(std::random_device{}() ^
+        std::hash<std::thread::id>{}(std::this_thread::get_id()));
+    thread_local std::uniform_real_distribution<float> dis(0.0f, 1.0f);
+    return dis(gen);
 }
+
+
+
 
 inline void UpdateProgress(float progress)
 {

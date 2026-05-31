@@ -13,6 +13,7 @@
 #include <chrono>
 #include <iomanip>
 #include <sstream>
+#include <iostream>
 #include "Scene.hpp"
 #include "Renderer.hpp"
 
@@ -36,7 +37,7 @@ void Renderer::Render(const Scene& scene)
 
     // change the spp value to change sample ammount
     //int spp = 16;
-    int spp = 24;
+    int spp =24;
     std::cout << "SPP: " << spp << "\n";
 
     std::atomic<int> completed_rows(0);
@@ -53,7 +54,7 @@ void Renderer::Render(const Scene& scene)
         UpdateProgress(1.0f);
         });
 
-#pragma omp parallel for schedule(dynamic)
+#pragma omp parallel for collapse(2) schedule(dynamic, 64)
 
     for (int j = 0; j < static_cast<int>(scene.height); ++j) {
         for (uint32_t i = 0; i < scene.width; ++i) {
