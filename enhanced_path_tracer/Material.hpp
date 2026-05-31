@@ -9,6 +9,7 @@
 #include <vector>
 #include <string>
 #include <cassert>
+#include <fstream>
 
 enum MaterialType { DIFFUSE,GGX};
 
@@ -188,6 +189,32 @@ int Material::kc_numRoughness = 0;
 int Material::kc_numMu = 0;
 std::vector<float> Material::kc_E_avg;
 std::vector<float> Material::kc_E_table;
+
+void Material::LoadKCLUT(const std::string& filename) {
+	std::ifstream fin(filename, std::ios::binary);
+    if (!fin) {
+        std::cerr << "Warning: Cannot open KC LUT file: " << filename
+            << ". Kulla-Conty compensation disabled." << std::endl;
+        std::cerr << "Manually run KC_LUT_generator.cpp in the KC_LUT_generator project folder to generate kc_lut.bin." << std::endl;
+        return;
+    }
+
+	fin.read(reinterpret_cast<char*>(&kc_numRoughness), sizeof(int));
+	fin.read(reinterpret_cast<char*>(&kc_numMu), sizeof(int));
+
+	int eAvgSize = kc_numRoughness;
+	kc_E_avg.resize(eAvgSize);
+    fin.read(reinterpret_cast<char*>(kc_E_avg.data()), eAvgSize * sizeof(float));
+
+	int tableSize = kc_numRoughness * (kc_numMu + 1);
+	kc_E_table.resize(tableSize);
+	fin.read(reinterpret_cast<char*>(kc_E_table.data()), tableSize * sizeof(float));
+
+	fin.close();
+	kc_loaded = true;
+    std::cout << "Loaded KC LUT: roughness points=" << kc_numRoughness
+        << ", mu points=" << kc_numMu << std::endl;
+}
 
 
 Material::Material(MaterialType t, Vector3f e,float r){
