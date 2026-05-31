@@ -328,6 +328,7 @@ Vector3f Material::eval(const Vector3f &wi, const Vector3f &wo, const Vector3f &
 				float denominator = 1.0f - E_avg;
 				if (denominator > 1e-6f) {
                     float f_ms = (1.0f - E_o) * (1.0f - E_i) / (M_PI * denominator);
+                    f_ms = f_ms * F0.x;
                     ggx += Vector3f(f_ms);
 				}
             }

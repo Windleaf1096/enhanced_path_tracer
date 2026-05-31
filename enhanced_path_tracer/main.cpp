@@ -14,7 +14,7 @@ int main(int argc, char** argv)
 {
 
     // Change the definition here to change resolution
-    Scene scene(512, 512);
+    Scene scene(400, 400);
 
 	//Load the Kulla-Conty LUT (for GGX compensation)
 	Material::LoadKCLUT("../Data/kc_lut.bin");
