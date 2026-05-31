@@ -1,11 +1,13 @@
 //
 // Created by LEI XU on 5/16/19.
 //
-
+#pragma once
 #ifndef RAYTRACING_MATERIAL_H
 #define RAYTRACING_MATERIAL_H
 
 #include "Vector.hpp"
+#include <vector>
+#include <string>
 
 enum MaterialType { DIFFUSE,GGX};
 
@@ -150,6 +152,13 @@ public:
 	float roughness; // roughness parameter for GGX
 	float alpha; // roughness parameter for GGX
 	Vector3f F0; // Fresnel reflectance at normal incidence for GGX
+
+	//Kulla-Conty compensation term
+    static bool kc_loaded;
+    static int kc_numRoughness;
+	static int kc_numMu;
+	static std::vector<float> kc_E_avg;
+    static std::vector<float> kc_E_table;
 
     inline Material(MaterialType t = DIFFUSE, Vector3f e = Vector3f(0, 0, 0), float r = 0.7f);
     inline MaterialType getType();
