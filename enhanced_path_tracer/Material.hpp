@@ -153,12 +153,17 @@ public:
 	float alpha; // roughness parameter for GGX
 	Vector3f F0; // Fresnel reflectance at normal incidence for GGX
 
-	//Kulla-Conty compensation term
+	//Kulla-Conty compensation term parameters
     static bool kc_loaded;
     static int kc_numRoughness;
 	static int kc_numMu;
 	static std::vector<float> kc_E_avg;
     static std::vector<float> kc_E_table;
+
+    //Auxiliary function for kulla-conty LUT lookup
+	static void LoadKCLUT(const std::string& filename);
+    static float evalE(float cosTheta, float roughenss);
+	static float getEavg(float roughness);
 
     inline Material(MaterialType t = DIFFUSE, Vector3f e = Vector3f(0, 0, 0), float r = 0.7f);
     inline MaterialType getType();
