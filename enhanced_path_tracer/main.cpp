@@ -14,7 +14,7 @@ int main(int argc, char** argv)
 {
 
     // Change the definition here to change resolution
-    Scene scene(200, 200);
+    Scene scene(512, 512);
 
 	//Load the Kulla-Conty LUT (for GGX compensation)
 	Material::LoadKCLUT("../Data/kc_lut.bin");
@@ -31,7 +31,7 @@ int main(int argc, char** argv)
         //light->Kd = Vector3f(0.65f);
         //scene.setMaterialType("DIFFUSE");
 
-        //Modles using GGX materials (Without the Kulla-Conty compensation term)
+        //Modles using GGX materials 
         Material* red = new Material(GGX, Vector3f(0.0f));
         red->Kd = Vector3f(0.63f, 0.065f, 0.05f);
         red->F0 = Vector3f(0.63f, 0.065f, 0.05f);
