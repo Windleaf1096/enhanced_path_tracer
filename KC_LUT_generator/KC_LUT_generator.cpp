@@ -73,13 +73,41 @@ float ggx_brdf(const Vector3f& wi, const Vector3f& wo, const Vector3f& N, float 
 }
 
 //Compute E(μ_o) = ∫_hemi f_r * μ_i dω_i
+float integrateE(float cosTheta_o, float alpha, int numSamples) {
+	Vector3f N(0.0f, 0.0f, 1.0f);
+	float sinTheta_o = std::sqrt(1.0f - cosTheta_o * cosTheta_o);
+	Vector3f wo(sinTheta_o, 0.0f, cosTheta_o); //Azimuth φ
 
+	float sum = 0.0f;
 
+    for (int s = 0; s < numSamples; s++) {
+        //Sample incident direction wi using GGX importance sampling 
+        // (based on microfacet distribution)
+        float r1 = get_random_float();
+		float r2 = get_random_float();
+        float theta_h= std::atan(alpha*std::sqrt(r1)/std::sqrt(1.0f-r1));
+		float phi_h = 2.0f * PI * r2;
+        Vector3f H(std::sin(theta_h) * std::cos(phi_h),
+                   std::sin(theta_h) * std::sin(phi_h),
+                   std::cos(theta_h));
 
+        //Calculate wi using the reflection formula
+		Vector3f wi = (H * 2.0f * wo.dot(H) - wo).normalized();
+		if (wi.dot(H) <= 0.0f) continue; //Reject below hemisphere
 
+		//Compute the PDF of sampling wi 
+		float D = D_GGX(N, H, alpha);
+        float pdf = D * std::abs(H.dot(N)) / (4.0f * std::abs(wo.dot(H)));
+		if (pdf < 1e-6f) continue; //Avoid numerical issues
 
+		//Evaluate the BRDF for this pair of directions
+		float brdf = ggx_brdf(wi, wo, N, alpha);
+        float cosTheta_i = std::abs(wi.dot(N));
+		sum += brdf * cosTheta_i / pdf;   
+    }
 
-
+	return sum / numSamples;
+}
 
 int main()
 {
