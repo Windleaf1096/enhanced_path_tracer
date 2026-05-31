@@ -170,7 +170,7 @@ public:
 	static float getEavg(float roughness);
 
 
-    inline Material(MaterialType t = DIFFUSE, Vector3f e = Vector3f(0, 0, 0), float r = 0.7f);
+    inline Material(MaterialType t = DIFFUSE, Vector3f kd = Vector3f(0, 0, 0), float r = 0.7f);
     inline MaterialType getType();
     //inline Vector3f getColor();
     inline Vector3f getColorAt(double u, double v);
@@ -189,16 +189,16 @@ public:
 
 
 
-Material::Material(MaterialType t, Vector3f e,float r){
+Material::Material(MaterialType t, Vector3f kd_,float r){
     m_type = t;
-    m_emission = e;
-    Kd = Vector3f(0.0f);
+    m_emission = Vector3f(0.0f);
+    Kd = kd_;
     Ks = Vector3f(0.0f);
     ior = 1.3f;
     specularExponent = 50.0f;
     roughness = r;
     alpha = roughness * roughness;
-    F0 = Vector3f(0.1f);
+    F0 = kd_;
 
 	//Precompute Kulla-Conty compensation term F_avg
 	F_avg = F0 + (Vector3f(1.0f) - F0) *(1.0f/21.0f) ;
@@ -367,11 +367,11 @@ Vector3f Material::eval(const Vector3f &wi, const Vector3f &wo, const Vector3f &
 					f_add.z = nume.z / denom.z;
 
                     //Test f_ms_scalar
-                    f_add = Vector3f(1.0f);
+                    //f_add = Vector3f(1.0f);
 
 					//Add the compensation term to the original GGX BRDF
                     Vector3f f_comp = f_add * f_ms_scalar;
-                    ggx += f_comp;
+					ggx += f_comp;//Comment this line to disable compensation or not
 				}
             }
 			return ggx;
