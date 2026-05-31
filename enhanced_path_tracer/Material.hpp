@@ -249,6 +249,17 @@ float Material::evalE(float cosTheta, float roughness) {
 	return v0 * (1.0f - t_r) + v1 * t_r;
 }
 
+float Material::getEavg(float roughness) {
+    if (!kc_loaded) return 0.0f; //No compensation
+    float r = std::clamp(roughness, 0.0f, 1.0f);
+    float rIdx = r * (kc_numRoughness - 1);
+    int ir0 = static_cast<int>(rIdx);
+    int ir1 = std::min(ir0 + 1, kc_numRoughness - 1);
+    float t = rIdx - ir0;
+    return kc_E_avg[ir0] * (1.0f - t) + kc_E_avg[ir1] * t;
+}
+
+
 
 Material::Material(MaterialType t, Vector3f e,float r){
     m_type = t;
