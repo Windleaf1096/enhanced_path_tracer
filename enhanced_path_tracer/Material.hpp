@@ -366,10 +366,12 @@ Vector3f Material::eval(const Vector3f &wi, const Vector3f &wo, const Vector3f &
 					f_add.y = nume.y / denom.y;
 					f_add.z = nume.z / denom.z;
 
+                    //Test f_ms_scalar
+                    f_add = Vector3f(1.0f);
+
 					//Add the compensation term to the original GGX BRDF
                     Vector3f f_comp = f_add * f_ms_scalar;
                     ggx += f_comp;
-                    //ggx += Vector3f(f_ms_scalar);
 				}
             }
 			return ggx;
