@@ -16,6 +16,9 @@ int main(int argc, char** argv)
     // Change the definition here to change resolution
     Scene scene(200, 200);
 
+	//Load the Kulla-Conty LUT (for GGX compensation)
+	Material::LoadKCLUT("../Data/kc_lut.bin");
+
 
         //Modles using DIFFUSE materials
         //Material* red = new Material(DIFFUSE, Vector3f(0.0f));
