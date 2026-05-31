@@ -394,6 +394,18 @@ Vector3f Material::eval(const Vector3f &wi, const Vector3f &wo, const Vector3f &
 
 			Vector3f ggx = (D * F * G) / (4.0f * cosni * cosno);
 
+			// Apply Kulla-Conty compensation term(No color Fresnel compensation, f_add=1)
+            if (roughness > 0.0f && kc_loaded) {
+                float E_o = evalE(cosno, roughness);
+                float E_i = evalE(cosni, roughness);
+				float E_avg = getEavg(roughness);
+
+				float denominator = 1.0f - E_avg;
+				if (denominator > 1e-6f) {
+                    float f_ms = (1.0f - E_o) * (1.0f - E_i) / (M_PI * denominator);
+                    ggx += Vector3f(f_ms);
+				}
+            }
 			return ggx;
 
         }
