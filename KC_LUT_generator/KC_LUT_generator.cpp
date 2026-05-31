@@ -58,7 +58,21 @@ float G_GGX(const Vector3f& wi, const Vector3f& wo, const Vector3f& N, float alp
     return G_Schlick(cosni, alpha) * G_Schlick(cosno, alpha);
 }
 
+//Evaluate GGX BRDF(single channel,F0=1.0f)
+float ggx_brdf(const Vector3f& wi, const Vector3f& wo, const Vector3f& N, float alpha) {
+    Vector3f H = (wi + wo).normalized();
+    float cosni = clamp(0.0f, 1.0f, N.dot(wi));
+    float cosno = clamp(0.0f, 1.0f, N.dot(wo));
+    if (cosni <= 0.0f || cosno <= 0.0f) return 0.0f;
 
+    float D = D_GGX(N, H, alpha);
+    Vector3f F = F_GGX(wi, H, Vector3f(1.0f));  // F0=1
+    float G = G_GGX(wi, wo, N, alpha);
+
+    return (D * F.x * G) / (4.0f * cosni * cosno);
+}
+
+//Compute E(μ_o) = ∫_hemi f_r * μ_i dω_i
 
 
 
