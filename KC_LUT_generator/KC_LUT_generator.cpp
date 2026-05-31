@@ -93,7 +93,7 @@ float integrateE(float cosTheta_o, float alpha, int numSamples) {
 
         //Calculate wi using the reflection formula
 		Vector3f wi = (H * 2.0f * wo.dot(H) - wo).normalized();
-		if (wi.dot(H) <= 0.0f) continue; //Reject below hemisphere
+		if (wi.dot(N) <= 0.0f) continue; //Reject below hemisphere
 
 		//Compute the PDF of sampling wi 
 		float D = D_GGX(N, H, alpha);
@@ -109,8 +109,73 @@ float integrateE(float cosTheta_o, float alpha, int numSamples) {
 	return sum / numSamples;
 }
 
+//main function to generate LUT
 int main()
 {
+	//Parameters
+    const int numRoughness = 64; //Number of roughness samples (including 0 and 1).
+    const int numMu = 128;   //Number of μ intervals (actual number of points is numMu + 1).
+    const int integrationSamples = 65536;  //Number of integral samples per (roughness, μ).
 
+    //Prompt message
+    std::cout << "Generating Kulla-Conty LUT..." << std::endl;
+    std::cout << "Roughness points: " << numRoughness << std::endl;
+    std::cout << "Mu points: " << numMu << std::endl;
+    std::cout << "Integration samples per cell: " << integrationSamples << std::endl;
+    auto start_time = std::chrono::steady_clock::now();
+
+	//Storage for LUT values
+    std::vector<float> E_avg(numRoughness);
+	std::vector<std::vector<float>> E_table(numRoughness, std::vector<float>(numMu + 1));
+
+    for (int ir = 0; ir < numRoughness; ir++) {
+        float roughness = ir / (float)(numRoughness - 1);
+        float alpha = roughness * roughness;
+        std::cout << "Processing roughness " << roughness << " (" << ir + 1 << "/" << numRoughness << ")" << std::endl;
+
+        //Compute E(mu) table
+        for (int imu = 0; imu <= numMu; imu++) {
+            float mu = imu / (float)numMu;
+            float E_mu = integrateE(mu, alpha, integrationSamples);
+            E_table[ir][imu] = E_mu;
+            //if (imu % 16 == 0) std::cout << "  mu = " << mu << ", E(μ) = " << E_mu << std::endl;
+        }
+
+        //Compute E_avg = 2 * ∫_0^1 E(mu) * mu dmu 
+        //(using the trapezoidal rule)
+        float sum = 0.0f;
+        for (int imu = 0; imu < numMu; imu++) {
+            float muL = imu / (float)numMu;
+            float muR = (imu + 1) / (float)numMu;
+            float valL = E_table[ir][imu] * muL;
+            float valR = E_table[ir][imu + 1] * muR;
+            sum += (valL + valR) * (muR - muL) * 0.5f; //Trapezoidal area
+        }
+        E_avg[ir] = 2.0f * sum;
+        //std::cout << "  E_avg = " << E_avg[ir] << std::endl;
+    }
+
+        //Write into the binary file
+        std::string filename = "kc_lut.bin";
+        std::ofstream fout(filename, std::ios::binary);
+        if (!fout) {
+			std::cerr << "Error opening file for writing: " << filename << std::endl;
+			return 1;
+        }
+		fout.write(reinterpret_cast<const char*>(&numRoughness), sizeof(int));
+		fout.write(reinterpret_cast<const char*>(&numMu), sizeof(int));
+		fout.write(reinterpret_cast<const char*>(E_avg.data()), E_avg.size() * sizeof(float));
+
+        for (int ir = 0; ir < numRoughness; ir++) {
+            fout.write(reinterpret_cast<const char*>(E_table[ir].data()),
+                E_table[ir].size() * sizeof(float));
+        }
+        fout.close();
+
+        //Completion message
+		auto end_time = std::chrono::steady_clock::now();
+		double elapsed = std::chrono::duration<double>(end_time - start_time).count();
+        std::cout << "LUT generated successfully: " << filename << std::endl;
+        std::cout << "Time taken: " << elapsed << " seconds" << std::endl;
 }
 
