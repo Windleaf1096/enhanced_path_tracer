@@ -215,6 +215,7 @@ Vector3f Material::getColorAt(double u, double v) {
 }
 
 //Given an incoming ray and the normal at the intersection point, sample a ray according to the material properties
+//Implement mixed sampling
 Vector3f Material::sample(const Vector3f &wo, const Vector3f &N){
     switch(m_type){
         case DIFFUSE:
@@ -231,26 +232,46 @@ Vector3f Material::sample(const Vector3f &wo, const Vector3f &N){
 
         //GGX NDF-based importance sampling
         case GGX: {
-            // Sample half-vector h according to GGX NDF
-			Vector3f h = sampleGGX(N, alpha);  
 
-            //Takes the incident direction toward the surface
-			Vector3f wi = reflect(-wo, h);  
+            float prob_ggx = 0.5f;
 
-            wi = normalize(wi);
+            if (get_random_float() < prob_ggx) {
+                //Original sampling
 
-            // reject below hemisphere
-            if (dotProduct(wi, N) <= 0.0f)
-                return Vector3f(0.0f);
+                // Sample half-vector h according to GGX NDF
+                Vector3f h = sampleGGX(N, alpha);
 
-            //Returns the outgoing direction leaving the surface
-            return wi;
+                //Takes the incident direction toward the surface
+                Vector3f wi = reflect(-wo, h);
+
+                wi = normalize(wi);
+
+                // reject below hemisphere
+                if (dotProduct(wi, N) <= 0.0f)
+                    return Vector3f(0.0f);
+
+                //Returns the outgoing direction leaving the surface
+                return wi;
+            }
+            else {
+				//Cosine weighted hemisphere sampling 
+				float r1 = get_random_float(), r2 = get_random_float();
+				float z = std::sqrt(1.0f - r1);
+
+                float r = std::sqrt(1.0f - z * z);
+				float phi = 2.0f * M_PI * r2;
+				Vector3f localRay(r * std::cos(phi), r * std::sin(phi), z);
+				return toWorld(localRay, N);
+            }
+
+
         }
 
     }
 }
 
 //given a ray, calculate the pdf of this ray
+//Implement mixed sampling pdf
 float Material::pdf(const Vector3f &wi, const Vector3f &wo, const Vector3f &N){
     switch(m_type){
         case DIFFUSE:
@@ -263,7 +284,6 @@ float Material::pdf(const Vector3f &wi, const Vector3f &wo, const Vector3f &N){
             break;
         }
 
-		//GGX 
         case GGX: {
 			//Calculate the half-vector h
 			//Handle the case when wi = -wo 
@@ -281,7 +301,11 @@ float Material::pdf(const Vector3f &wi, const Vector3f &wo, const Vector3f &N){
 			//PDF for sampling wo given wi
 			float pdf_wi = D * cosThetaH / (4.0f * cosOH);
 
-			return pdf_wi;
+
+			//Mixed sampling PDF
+            float pdf_cos = dotProduct(wi, N) / M_PI;
+			float prob_ggx = 0.5f;
+			return prob_ggx * pdf_wi + (1.0f - prob_ggx) * pdf_cos;
         }
 
     }
