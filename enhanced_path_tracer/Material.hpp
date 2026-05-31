@@ -170,7 +170,7 @@ public:
 	static float getEavg(float roughness);
 
 
-    inline Material(MaterialType t = DIFFUSE, Vector3f kd = Vector3f(0, 0, 0), float r = 0.7f);
+    inline Material(MaterialType t = GGX, Vector3f f0 = Vector3f(0, 0, 0), float r = 0.7f,Vector3f kd = Vector3f(0, 0, 0));
     inline MaterialType getType();
     //inline Vector3f getColor();
     inline Vector3f getColorAt(double u, double v);
@@ -187,18 +187,16 @@ public:
 };
 
 
-
-
-Material::Material(MaterialType t, Vector3f kd_,float r){
+Material::Material(MaterialType t, Vector3f f0,float r,Vector3f kd){
     m_type = t;
     m_emission = Vector3f(0.0f);
-    Kd = kd_;
+    Kd = kd;
     Ks = Vector3f(0.0f);
     ior = 1.3f;
     specularExponent = 50.0f;
     roughness = r;
     alpha = roughness * roughness;
-    F0 = kd_;
+    F0 = f0;
 
 	//Precompute Kulla-Conty compensation term F_avg
 	F_avg = F0 + (Vector3f(1.0f) - F0) *(1.0f/21.0f) ;
@@ -334,7 +332,6 @@ Vector3f Material::eval(const Vector3f &wi, const Vector3f &wo, const Vector3f &
             break;
         }
 
-		//eval BRDF for GGX materials (Without the Kulla-Conty compensation term)
         case GGX: {
             // GGX BRDF evaluation
 			Vector3f H = normalize(wi + wo);
@@ -349,7 +346,7 @@ Vector3f Material::eval(const Vector3f &wi, const Vector3f &wo, const Vector3f &
 
 			Vector3f ggx = (D * F * G) / (4.0f * cosni * cosno);
 
-			// Apply Kulla-Conty compensation term(No color Fresnel compensation, f_add=1)
+			// Apply Kulla-Conty compensation term
             if (roughness > 0.0f && kc_loaded) {
                 float E_o = evalE(cosno, roughness);
                 float E_i = evalE(cosni, roughness);
@@ -366,12 +363,9 @@ Vector3f Material::eval(const Vector3f &wi, const Vector3f &wo, const Vector3f &
 					f_add.y = nume.y / denom.y;
 					f_add.z = nume.z / denom.z;
 
-                    //Test f_ms_scalar
-                    //f_add = Vector3f(1.0f);
-
 					//Add the compensation term to the original GGX BRDF
                     Vector3f f_comp = f_add * f_ms_scalar;
-					ggx += f_comp;//Comment this line to disable compensation or not
+					ggx += f_comp;
 				}
             }
 			return ggx;
