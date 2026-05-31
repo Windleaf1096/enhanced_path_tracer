@@ -115,7 +115,7 @@ int main()
 	//Parameters
     const int numRoughness = 64; //Number of roughness samples (including 0 and 1).
     const int numMu = 128;   //Number of μ intervals (actual number of points is numMu + 1).
-    const int integrationSamples = 65536;  //Number of integral samples per (roughness, μ).
+    const int integrationSamples = std::pow(2, 13);  //Number of integral samples per (roughness, μ).
 
     //Prompt message
     std::cout << "Generating Kulla-Conty LUT..." << std::endl;
@@ -156,7 +156,7 @@ int main()
     }
 
         //Write into the binary file
-        std::string filename = "kc_lut.bin";
+        std::string filename = "../Data/kc_lut.bin";
         std::ofstream fout(filename, std::ios::binary);
         if (!fout) {
 			std::cerr << "Error opening file for writing: " << filename << std::endl;
