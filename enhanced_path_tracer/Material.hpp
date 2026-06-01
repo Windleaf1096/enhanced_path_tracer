@@ -370,19 +370,21 @@ float Material::pdf(const Vector3f &wi, const Vector3f &wo, const Vector3f &N){
         case GGX: {
 			//Calculate the half-vector h
 			//Handle the case when wi = -wo 
-            Vector3f h_temp = wi + wo;
-            if (h_temp.norm() < 1e-6f)
-                return 0.0f;
-			Vector3f h = normalize(h_temp);
+   //         Vector3f h_temp = wi + wo;
+   //         if (h_temp.norm() < 1e-6f)
+   //             return 0.0f;
+			//Vector3f h = normalize(h_temp);
 
-			float D = D_GGX(N, h, alpha);
-            float cosThetaH = std::max(0.0f, dotProduct(N, h));
-			float cosOH = std::max(0.0f, dotProduct(wo, h));
+			//float D = D_GGX(N, h, alpha);
+   //         float cosThetaH = std::max(0.0f, dotProduct(N, h));
+			//float cosOH = std::max(0.0f, dotProduct(wo, h));
 
-            if (cosOH < 1e-7f) { return 0.0f;}
+   //         if (cosOH < 1e-7f) { return 0.0f;}
 
-			//PDF for sampling wo given wi
-			float pdf_wi = D * cosThetaH / (4.0f * cosOH);
+			////PDF for sampling wo given wi
+			//float pdf_wi = D * cosThetaH / (4.0f * cosOH);
+
+			float pdf_wi = pdfVNDF(wi, wo, N);
 
 
 			//Mixed sampling PDF
