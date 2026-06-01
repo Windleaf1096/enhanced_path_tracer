@@ -142,6 +142,32 @@ private:
 		return cosnv / (cosnv * (1.0f - k) + k);
     }
 
+	//VNDF helper functions
+    Vector3f toLocal(const Vector3f& v, const Vector3f& N)const {
+        //Similar to toWorld()
+		Vector3f B, C;
+		if (std::fabs(N.x) > std::fabs(N.y)) {
+			float invLen = 1.0f / std::sqrt(N.x * N.x + N.z * N.z);
+			C = Vector3f(N.z * invLen, 0.0f, -N.x * invLen);
+		}
+		else {
+			float invLen = 1.0f / std::sqrt(N.y * N.y + N.z * N.z);
+			C = Vector3f(0.0f, N.z * invLen, -N.y * invLen);
+		}
+		B = crossProduct(C, N);
+		return Vector3f(dotProduct(v, B), dotProduct(v, C), dotProduct(v, N));
+    }
+
+    //Exact Smith G1 function (isotropic GGX)
+	float G1_GGX(const Vector3f& v, const Vector3f& N, float alpha) const;
+
+	//VNDF sampling: Sample wi by given wo and N
+	Vector3f sampleVNDF(const Vector3f& wo, const Vector3f& N) const;
+
+	//pdf for VNDF sampling
+	float pdfVNDF(const Vector3f& wi, const Vector3f& wo, const Vector3f& N) const;
+
+
 
 public:
     MaterialType m_type;
