@@ -124,7 +124,11 @@ private:
 
 	// GGX Geometry function using Smith's method
 	float G_GGX(const Vector3f& wi, const Vector3f& wo, const Vector3f& n, float alpha) {
-		float G_Smith = G_Schlick(wi, n) * G_Schlick(wo, n);
+		//Smith's method with Schlick's approximation for G1
+        //float G_Smith = G_Schlick(wi, n) * G_Schlick(wo, n);
+
+		//Smith's method with exact G1 for GGX
+		float G_Smith = G_Exact(wi, n, alpha) * G_Exact(wo, n, alpha);
 		return G_Smith;
 	}
 
@@ -214,7 +218,6 @@ private:
 		float denom = 4.0f * std::abs(dotProduct(wo, N));
 		if (denom < 1e-6f) return 0.0f;
         return D * G1 / denom;
-
     }
 
 
