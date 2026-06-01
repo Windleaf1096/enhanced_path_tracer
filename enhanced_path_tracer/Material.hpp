@@ -107,7 +107,7 @@ private:
     }
 
 	// GGX NDF function
-	float D_GGX(const Vector3f& N, const Vector3f& H, float alpha) {
+	float D_GGX(const Vector3f& N, const Vector3f& H, float alpha)const {
 		float cosThetaH = dotProduct(N, H);
 		if (cosThetaH <= 0.0f) return 0.0f;
 		float alpha2 = alpha * alpha;
@@ -158,7 +158,7 @@ private:
 		return Vector3f(dotProduct(v, B), dotProduct(v, C), dotProduct(v, N));
     }
 
-    //Exact Smith G function (isotropic GGX)
+	//Exact Smith G function (isotropic GGX, single direction)
     float G_Exact(const Vector3f& v, const Vector3f& N, float alpha) const {
 		float cosTheta = dotProduct(v, N);
 		if (cosTheta <= 0.0f) return 0.0f;
@@ -208,6 +208,13 @@ private:
 		if (cosThetaH <= 0.0f) return 0.0f;
 
 		float D = D_GGX(N, h, alpha);
+
+		float G1 = G_Exact(wo, N, alpha);
+
+		float denom = 4.0f * std::abs(dotProduct(wo, N));
+		if (denom < 1e-6f) return 0.0f;
+        return D * G1 / denom;
+
     }
 
 
