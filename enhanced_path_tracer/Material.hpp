@@ -322,19 +322,19 @@ Vector3f Material::sample(const Vector3f &wo, const Vector3f &N){
                 //Original sampling
 
                 // Sample half-vector h according to GGX NDF
-                Vector3f h = sampleGGX(N, alpha);
+                //Vector3f h = sampleGGX(N, alpha);
 
-                //Takes the incident direction toward the surface
-                Vector3f wi = reflect(-wo, h);
+                ////Takes the incident direction toward the surface
+                //Vector3f wi = reflect(-wo, h);
 
-                wi = normalize(wi);
+                //wi = normalize(wi);
 
-                // reject below hemisphere
-                if (dotProduct(wi, N) <= 0.0f)
-                    return Vector3f(0.0f);
+                //// reject below hemisphere
+                //if (dotProduct(wi, N) <= 0.0f)
+                //    return Vector3f(0.0f);
 
                 //Returns the outgoing direction leaving the surface
-                return wi;
+                return sampleVNDF(wo, N);
             }
             else {
 				//Cosine weighted hemisphere sampling 
