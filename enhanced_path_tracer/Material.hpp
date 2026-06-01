@@ -198,8 +198,6 @@ private:
 		if (wi_local.z <= 0.0f) return Vector3f(0.0f);
 
 		return toWorld(wi_local, N);
-
-
     }
 
 	//pdf for VNDF sampling
