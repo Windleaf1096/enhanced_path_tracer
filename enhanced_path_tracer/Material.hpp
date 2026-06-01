@@ -201,7 +201,14 @@ private:
     }
 
 	//pdf for VNDF sampling
-	float pdfVNDF(const Vector3f& wi, const Vector3f& wo, const Vector3f& N) const;
+    float pdfVNDF(const Vector3f& wi, const Vector3f& wo, const Vector3f& N) const {
+		//Calculate the half-vector h
+		Vector3f h = wi + wo;
+		float cosThetaH = dotProduct(N, h);
+		if (cosThetaH <= 0.0f) return 0.0f;
+
+		float D = D_GGX(N, h, alpha);
+    }
 
 
 
