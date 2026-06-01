@@ -66,7 +66,17 @@ float G_GGX(const Vector3f& wi, const Vector3f& wo, const Vector3f& N, float alp
     float cosni = clamp(0.0f, 1.0f, N.dot(wi));
     float cosno = clamp(0.0f, 1.0f, N.dot(wo));
     if (cosni <= 0.0f || cosno <= 0.0f) return 0.0f;
-    return G_Schlick(cosni, alpha) * G_Schlick(cosno, alpha);
+    //return G_Schlick(cosni, alpha) * G_Schlick(cosno, alpha);
+	return G_Exact(wi, N, alpha) * G_Exact(wo, N, alpha);
+}
+
+//Exact Smith G function (isotropic GGX, single direction)
+float G_Exact(const Vector3f& v, const Vector3f& N, float alpha){
+    float cosTheta = v.dot(N);
+    if (cosTheta <= 0.0f) return 0.0f;
+    float tanThea2 = (1.0f - cosTheta * cosTheta) / (cosTheta * cosTheta);
+    float root = std::sqrt(1.0f + alpha * alpha * tanThea2);
+    return 2.0f / (1.0f + root);
 }
 
 //Evaluate GGX BRDF(single channel,F0=1.0f)

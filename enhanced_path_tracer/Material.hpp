@@ -386,7 +386,6 @@ float Material::pdf(const Vector3f &wi, const Vector3f &wo, const Vector3f &N){
 
 			float pdf_wi = pdfVNDF(wi, wo, N);
 
-
 			//Mixed sampling PDF
             float pdf_cos = dotProduct(wi, N) / M_PI;
 			float prob_ggx = 0.5f;
