@@ -76,7 +76,7 @@ private:
         // kt = 1 - kr;
     }
 
-    Vector3f toWorld(const Vector3f &a, const Vector3f &N){
+    Vector3f toWorld(const Vector3f &a, const Vector3f &N)const {
         Vector3f B, C;
         if (std::fabs(N.x) > std::fabs(N.y)){
             float invLen = 1.0f / std::sqrt(N.x * N.x + N.z * N.z);
@@ -158,7 +158,7 @@ private:
 		return Vector3f(dotProduct(v, B), dotProduct(v, C), dotProduct(v, N));
     }
 
-    //Exact Smith G1 function (isotropic GGX)
+    //Exact Smith G function (isotropic GGX)
     float G_Exact(const Vector3f& v, const Vector3f& N, float alpha) const {
 		float cosTheta = dotProduct(v, N);
 		if (cosTheta <= 0.0f) return 0.0f;
@@ -168,7 +168,39 @@ private:
     }
 
 	//VNDF sampling: Sample wi by given wo and N
-	Vector3f sampleVNDF(const Vector3f& wo, const Vector3f& N) const;
+    Vector3f sampleVNDF(const Vector3f& wo, const Vector3f& N) const {
+		//Transform wo to local space
+		Vector3f wo_local = toLocal(wo, N);
+
+		if (wo_local.z <= 0.0f) return Vector3f(0.0f);
+
+        //Construct the stretched view direction
+		Vector3f v_stretch = Vector3f(alpha * wo_local.x, alpha * wo_local.y, wo_local.z).normalized();
+
+		float u1 = get_random_float();
+		float u2 = get_random_float();
+
+        //Sample point P on the unit disk
+        float r = std::sqrt(u1);
+		float phi = 2.0f * M_PI * u2;
+		float p_x = r * std::cos(phi);
+		float p_y = r * std::sin(phi);
+
+		//Calculate the normal of the hemisphere
+        //h_stretch = (p_x, p_y, (p_x * v_stretch.x + p_y * v_stretch.y) / v_stretch.z)
+		float t = (p_x * v_stretch.x + p_y * v_stretch.y) / v_stretch.z;
+		Vector3f h_stretch = Vector3f(p_x, p_y, t).normalized();
+
+		//Transform h_stretch back to the original hemisphere
+		Vector3f h = Vector3f(alpha * h_stretch.x, alpha * h_stretch.y, std::max(0.0f, h_stretch.z)).normalized();
+		Vector3f wi_local = reflect(-wo_local, h);
+
+		if (wi_local.z <= 0.0f) return Vector3f(0.0f);
+
+		return toWorld(wi_local, N);
+
+
+    }
 
 	//pdf for VNDF sampling
 	float pdfVNDF(const Vector3f& wi, const Vector3f& wo, const Vector3f& N) const;
