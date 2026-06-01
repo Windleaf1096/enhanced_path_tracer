@@ -1,4 +1,8 @@
-﻿#include <iostream>
+﻿#ifdef _OPENMP
+#include <omp.h>
+#endif
+
+#include <iostream>
 #include <fstream>
 #include <vector>
 #include <cmath>
@@ -77,8 +81,8 @@ float G_GGX(const Vector3f& wi, const Vector3f& wo, const Vector3f& N, float alp
     float cosni = clamp(0.0f, 1.0f, N.dot(wi));
     float cosno = clamp(0.0f, 1.0f, N.dot(wo));
     if (cosni <= 0.0f || cosno <= 0.0f) return 0.0f;
-    //return G_Schlick(cosni, alpha) * G_Schlick(cosno, alpha);
-    return G_Exact(wi, N, alpha) * G_Exact(wo, N, alpha);
+    return G_Schlick(cosni, alpha) * G_Schlick(cosno, alpha);
+    //return G_Exact(wi, N, alpha) * G_Exact(wo, N, alpha);
 }
 
 //Evaluate GGX BRDF(single channel,F0=1.0f)
@@ -156,6 +160,8 @@ int main()
 	//Storage for LUT values
     std::vector<float> E_avg(numRoughness);
 	std::vector<std::vector<float>> E_table(numRoughness, std::vector<float>(numMu + 1));
+
+#pragma omp parallel for
 
     for (int ir = 0; ir < numRoughness; ir++) {
         float roughness = ir / (float)(numRoughness - 1);
