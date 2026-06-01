@@ -128,7 +128,7 @@ private:
 		return G_Smith;
 	}
 
-    // Calculate G_Schilick
+    // Calculate G_Schlick
 	float G_Schlick(const Vector3f v, const Vector3f n) {
 		float cosnv = dotProduct(v, n);
 		if (cosnv <= 0.0f) return 0.0f;
@@ -159,7 +159,7 @@ private:
     }
 
     //Exact Smith G1 function (isotropic GGX)
-    float G1_GGX(const Vector3f& v, const Vector3f& N, float alpha) const {
+    float G_Exact(const Vector3f& v, const Vector3f& N, float alpha) const {
 		float cosTheta = dotProduct(v, N);
 		if (cosTheta <= 0.0f) return 0.0f;
 		float tanThea2 = (1.0f - cosTheta * cosTheta) / (cosTheta * cosTheta);
