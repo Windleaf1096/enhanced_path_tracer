@@ -13,7 +13,7 @@
 int main(int argc, char** argv)
 {
     // Change the definition here to change resolution
-    Scene scene(1024, 1024);
+    Scene scene(500, 500);
 	// Load the precomputed Kulla-Conty LUT
 	Material::LoadKCLUT("../Data/kc_lut.bin");
 
