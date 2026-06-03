@@ -76,7 +76,7 @@ private:
         // kt = 1 - kr;
     }
 
-    Vector3f toWorld(const Vector3f &a, const Vector3f &N){
+    Vector3f toWorld(const Vector3f &a, const Vector3f &N)const {
         Vector3f B, C;
         if (std::fabs(N.x) > std::fabs(N.y)){
             float invLen = 1.0f / std::sqrt(N.x * N.x + N.z * N.z);
@@ -107,7 +107,7 @@ private:
     }
 
 	// GGX NDF function
-	float D_GGX(const Vector3f& N, const Vector3f& H, float alpha) {
+	float D_GGX(const Vector3f& N, const Vector3f& H, float alpha)const {
 		float cosThetaH = dotProduct(N, H);
 		if (cosThetaH <= 0.0f) return 0.0f;
 		float alpha2 = alpha * alpha;
@@ -124,11 +124,15 @@ private:
 
 	// GGX Geometry function using Smith's method
 	float G_GGX(const Vector3f& wi, const Vector3f& wo, const Vector3f& n, float alpha) {
-		float G_Smith = G_Schlick(wi, n) * G_Schlick(wo, n);
+		//Smith's method with Schlick's approximation for G1
+        //float G_Smith = G_Schlick(wi, n) * G_Schlick(wo, n);
+
+		//Smith's method with exact G1 for GGX
+		float G_Smith = G_Exact(wi, n, alpha) * G_Exact(wo, n, alpha);
 		return G_Smith;
 	}
 
-    // Calculate G_Schilick
+    // Calculate G_Schlick
 	float G_Schlick(const Vector3f v, const Vector3f n) {
 		float cosnv = dotProduct(v, n);
 		if (cosnv <= 0.0f) return 0.0f;
@@ -141,6 +145,81 @@ private:
 
 		return cosnv / (cosnv * (1.0f - k) + k);
     }
+
+	//VNDF helper functions
+    Vector3f toLocal(const Vector3f& v, const Vector3f& N)const {
+        //Similar to toWorld()
+		Vector3f B, C;
+		if (std::fabs(N.x) > std::fabs(N.y)) {
+			float invLen = 1.0f / std::sqrt(N.x * N.x + N.z * N.z);
+			C = Vector3f(N.z * invLen, 0.0f, -N.x * invLen);
+		}
+		else {
+			float invLen = 1.0f / std::sqrt(N.y * N.y + N.z * N.z);
+			C = Vector3f(0.0f, N.z * invLen, -N.y * invLen);
+		}
+		B = crossProduct(C, N);
+		return Vector3f(dotProduct(v, B), dotProduct(v, C), dotProduct(v, N));
+    }
+
+	//Exact Smith G function (isotropic GGX, single direction)
+    float G_Exact(const Vector3f& v, const Vector3f& N, float alpha) const {
+		float cosTheta = dotProduct(v, N);
+		if (cosTheta <= 0.0f) return 0.0f;
+		float tanThea2 = (1.0f - cosTheta * cosTheta) / (cosTheta * cosTheta);
+		float root = std::sqrt(1.0f + alpha * alpha * tanThea2);
+		return 2.0f / (1.0f + root);
+    }
+
+	//VNDF sampling: Sample wi by given wo and N
+    Vector3f sampleVNDF(const Vector3f& wo, const Vector3f& N) const {
+		//Transform wo to local space
+		Vector3f wo_local = toLocal(wo, N);
+
+		if (wo_local.z <= 0.0f) return Vector3f(0.0f);
+
+        //Construct the stretched view direction
+		Vector3f v_stretch = Vector3f(alpha * wo_local.x, alpha * wo_local.y, wo_local.z).normalized();
+
+		float u1 = get_random_float();
+		float u2 = get_random_float();
+
+        //Sample point P on the unit disk
+        float r = std::sqrt(u1);
+		float phi = 2.0f * M_PI * u2;
+		float p_x = r * std::cos(phi);
+		float p_y = r * std::sin(phi);
+
+		//Calculate the normal of the hemisphere
+        //h_stretch = (p_x, p_y, (p_x * v_stretch.x + p_y * v_stretch.y) / v_stretch.z)
+		float t = (p_x * v_stretch.x + p_y * v_stretch.y) / v_stretch.z;
+		Vector3f h_stretch = Vector3f(p_x, p_y, t).normalized();
+
+		//Transform h_stretch back to the original hemisphere
+		Vector3f h = Vector3f(alpha * h_stretch.x, alpha * h_stretch.y, std::max(0.0f, h_stretch.z)).normalized();
+		Vector3f wi_local = reflect(-wo_local, h);
+
+		if (wi_local.z <= 0.0f) return Vector3f(0.0f);
+
+		return toWorld(wi_local, N);
+    }
+
+	//pdf for VNDF sampling
+    float pdfVNDF(const Vector3f& wi, const Vector3f& wo, const Vector3f& N) const {
+		//Calculate the half-vector h
+		Vector3f h = wi + wo;
+		float cosThetaH = dotProduct(N, h);
+		if (cosThetaH <= 0.0f) return 0.0f;
+
+		float D = D_GGX(N, h, alpha);
+
+		float G1 = G_Exact(wo, N, alpha);
+
+		float denom = 4.0f * std::abs(dotProduct(wo, N));
+		if (denom < 1e-6f) return 0.0f;
+        return D * G1 / denom;
+    }
+
 
 
 public:
@@ -243,19 +322,19 @@ Vector3f Material::sample(const Vector3f &wo, const Vector3f &N){
                 //Original sampling
 
                 // Sample half-vector h according to GGX NDF
-                Vector3f h = sampleGGX(N, alpha);
+                //Vector3f h = sampleGGX(N, alpha);
 
-                //Takes the incident direction toward the surface
-                Vector3f wi = reflect(-wo, h);
+                ////Takes the incident direction toward the surface
+                //Vector3f wi = reflect(-wo, h);
 
-                wi = normalize(wi);
+                //wi = normalize(wi);
 
-                // reject below hemisphere
-                if (dotProduct(wi, N) <= 0.0f)
-                    return Vector3f(0.0f);
+                //// reject below hemisphere
+                //if (dotProduct(wi, N) <= 0.0f)
+                //    return Vector3f(0.0f);
 
                 //Returns the outgoing direction leaving the surface
-                return wi;
+                return sampleVNDF(wo, N);
             }
             else {
 				//Cosine weighted hemisphere sampling 
@@ -291,20 +370,21 @@ float Material::pdf(const Vector3f &wi, const Vector3f &wo, const Vector3f &N){
         case GGX: {
 			//Calculate the half-vector h
 			//Handle the case when wi = -wo 
-            Vector3f h_temp = wi + wo;
-            if (h_temp.norm() < 1e-6f)
-                return 0.0f;
-			Vector3f h = normalize(h_temp);
+   //         Vector3f h_temp = wi + wo;
+   //         if (h_temp.norm() < 1e-6f)
+   //             return 0.0f;
+			//Vector3f h = normalize(h_temp);
 
-			float D = D_GGX(N, h, alpha);
-            float cosThetaH = std::max(0.0f, dotProduct(N, h));
-			float cosOH = std::max(0.0f, dotProduct(wo, h));
+			//float D = D_GGX(N, h, alpha);
+   //         float cosThetaH = std::max(0.0f, dotProduct(N, h));
+			//float cosOH = std::max(0.0f, dotProduct(wo, h));
 
-            if (cosOH < 1e-7f) { return 0.0f;}
+   //         if (cosOH < 1e-7f) { return 0.0f;}
 
-			//PDF for sampling wo given wi
-			float pdf_wi = D * cosThetaH / (4.0f * cosOH);
+			////PDF for sampling wo given wi
+			//float pdf_wi = D * cosThetaH / (4.0f * cosOH);
 
+			float pdf_wi = pdfVNDF(wi, wo, N);
 
 			//Mixed sampling PDF
             float pdf_cos = dotProduct(wi, N) / M_PI;
