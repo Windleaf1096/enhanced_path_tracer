@@ -3,9 +3,9 @@
 基于 GAMES101 课程作业 HW7 扩展的高性能路径追踪渲染器，实现了 **GGX 微表面材质**、**Kulla-Conty 能量补偿**、**OpenMP 并行加速**，支持复杂场景的全局光照渲染。
 
 ![图片1：Cornell Box 场景 - GGX材质渲染结果](./1024x1024_spp128_GGX.png) 
-*图片2：Cornell Box 场景 - GGX 材质渲染结果*
-![图片1：Cornell Box 场景 - 漫反射材质渲染结果](./1024x1024_spp24_DIFFUSE.png) .
-*图片1：Cornell Box 场景 - 漫反射材质渲染结果*
+*图片1：Cornell Box 场景 - GGX 材质渲染结果*
+![图片2：Cornell Box 场景 - 漫反射材质渲染结果](./1024x1024_spp24_DIFFUSE.png) .
+*图片2：Cornell Box 场景 - 漫反射材质渲染结果*
 
 ---
 
